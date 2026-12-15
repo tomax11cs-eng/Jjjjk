@@ -45,7 +45,7 @@
       align-items: center;
       margin-bottom: 1rem;
     }
-    input[type="number"] {
+    .row input {
       flex: 1;
       padding: 0.9rem 1rem;
       font-size: 1.25rem;
@@ -57,12 +57,7 @@
       appearance: none;
       min-width: 0;
     }
-    input[type="number"]::-webkit-outer-spin-button,
-    input[type="number"]::-webkit-inner-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-    input[type="number"]:focus {
+    .row input:focus {
       border-color: #667eea;
     }
     .currency {
@@ -117,6 +112,25 @@
     }
     .info .rate { font-weight: 600; color: #2d3748; }
     .info .date { color: #718096; font-size: 0.8rem; margin-top: 0.25rem; }
+    .info .warn { color: #e53e3e; font-size: 0.8rem; margin-top: 0.25rem; }
+    .refresh {
+      display: block;
+      margin: 0.75rem auto 0;
+      padding: 0.6rem 1.1rem;
+      min-height: 44px;
+      background: #edf2f7;
+      color: #4a5568;
+      border: none;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      touch-action: manipulation;
+    }
+    .refresh:hover { background: #cbd5e0; }
+    .refresh:disabled { opacity: 0.6; cursor: default; }
     .error {
       color: #e53e3e;
       background: #fff5f5;
@@ -136,22 +150,23 @@
     <h1>Kalkulačka CZK → EUR</h1>
 
     <div class="row">
-      <input type="number" inputmode="decimal" id="czk" placeholder="0" step="0.01" min="0" value="100">
+      <input type="text" inputmode="decimal" autocomplete="off" id="czk" placeholder="0" value="100" aria-label="Suma v CZK">
       <span class="currency">CZK</span>
     </div>
 
     <div class="swap">
-      <button id="swapBtn" title="Prehodiť meny">⇅</button>
+      <button type="button" id="swapBtn" title="Prehodiť meny" aria-label="Prehodiť meny">⇅</button>
     </div>
 
     <div class="row">
-      <input type="number" id="eur" placeholder="0" step="0.01" min="0">
+      <input type="text" inputmode="decimal" autocomplete="off" id="eur" placeholder="0" aria-label="Suma v EUR">
       <span class="currency">EUR</span>
     </div>
 
     <button class="speak" id="speakBtn" type="button" hidden>🔊 Prečítať nahlas</button>
 
     <div class="info" id="info">Načítavam aktuálny kurz…</div>
+    <button type="button" class="refresh" id="refreshBtn">↻ Obnoviť kurz</button>
     <div class="source">
       Zdroj: <a href="https://www.frankfurter.app" target="_blank" rel="noopener">Frankfurter API</a> (ECB, denná aktualizácia)
     </div>
@@ -162,24 +177,62 @@
     const eurInput = document.getElementById('eur');
     const info = document.getElementById('info');
     const swapBtn = document.getElementById('swapBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
 
     let rate = null;
     let direction = 'czk-to-eur';
+    let loading = false;
+
+    // Prijme "12,5" aj "12.5" aj "1 250,50"; záporné a neplatné vstupy ignoruje.
+    function parseAmount(str) {
+      const s = String(str).replace(/[\s\u00a0]/g, '').replace(',', '.');
+      if (s === '') return NaN;
+      const v = Number(s);
+      return isFinite(v) && v >= 0 ? v : NaN;
+    }
+
+    function formatAmount(v) {
+      return v.toFixed(2).replace('.', ',');
+    }
 
     async function loadRate() {
+      if (loading) return;
+      loading = true;
+      refreshBtn.disabled = true;
+      refreshBtn.textContent = 'Načítavam…';
       try {
-        const res = await fetch('https://api.frankfurter.app/latest?from=CZK&to=EUR');
+        const res = await fetch('https://api.frankfurter.app/latest?from=CZK&to=EUR', { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
+        if (!data || !data.rates || typeof data.rates.EUR !== 'number') {
+          throw new Error('neplatná odpoveď servera');
+        }
         rate = data.rates.EUR;
         info.classList.remove('error');
         info.innerHTML =
-          '<div class="rate">1 CZK = ' + rate.toFixed(5) + ' EUR</div>' +
+          '<div class="rate">1 CZK = ' + rate.toFixed(5).replace('.', ',') + ' EUR</div>' +
           '<div class="date">Kurz zo dňa ' + formatDate(data.date) + '</div>';
         recalculate();
       } catch (err) {
-        info.classList.add('error');
-        info.textContent = 'Nepodarilo sa načítať kurz: ' + err.message;
+        const reason = err instanceof TypeError ? 'server je nedostupný' : err.message;
+        const msg = 'Nepodarilo sa načítať kurz: ' + reason +
+          (navigator.onLine === false ? ' (ste offline, skúsim znova po pripojení)' : '');
+        const old = info.querySelector('.warn');
+        if (old) old.remove();
+        if (rate === null) {
+          info.classList.add('error');
+          info.textContent = msg;
+        } else {
+          // Posledný známy kurz necháme zobrazený a len pridáme upozornenie.
+          const warn = document.createElement('div');
+          warn.className = 'warn';
+          warn.textContent = msg;
+          info.appendChild(warn);
+        }
+      } finally {
+        loading = false;
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = '↻ Obnoviť kurz';
       }
     }
 
@@ -191,11 +244,11 @@
     function recalculate() {
       if (rate === null) return;
       if (direction === 'czk-to-eur') {
-        const v = parseFloat(czkInput.value);
-        eurInput.value = isNaN(v) ? '' : (v * rate).toFixed(2);
+        const v = parseAmount(czkInput.value);
+        eurInput.value = isNaN(v) ? '' : formatAmount(v * rate);
       } else {
-        const v = parseFloat(eurInput.value);
-        czkInput.value = isNaN(v) ? '' : (v / rate).toFixed(2);
+        const v = parseAmount(eurInput.value);
+        czkInput.value = isNaN(v) ? '' : formatAmount(v / rate);
       }
     }
 
@@ -215,6 +268,8 @@
       recalculate();
     });
 
+    refreshBtn.addEventListener('click', loadRate);
+
     // Hlasové čítanie výsledku (Web Speech API, slovenský hlas)
     const speakBtn = document.getElementById('speakBtn');
 
@@ -233,8 +288,8 @@
     }
 
     function buildSentence() {
-      const czk = parseFloat(czkInput.value);
-      const eur = parseFloat(eurInput.value);
+      const czk = parseAmount(czkInput.value);
+      const eur = parseAmount(eurInput.value);
       if (isNaN(czk) || isNaN(eur)) return null;
       const czkR = Math.round(czk * 100) / 100;
       const czkPart = spokenNumber(czk) + ' ' + korunWord(czkR);
@@ -262,6 +317,7 @@
     }
 
     loadRate();
+    window.addEventListener('online', () => { if (rate === null) loadRate(); });
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
