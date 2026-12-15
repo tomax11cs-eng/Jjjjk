@@ -94,6 +94,25 @@
     }
     .info .rate { font-weight: 600; color: #2d3748; }
     .info .date { color: #718096; font-size: 0.8rem; margin-top: 0.25rem; }
+    .info .warn { color: #e53e3e; font-size: 0.8rem; margin-top: 0.25rem; }
+    .refresh {
+      display: block;
+      margin: 0.75rem auto 0;
+      padding: 0.6rem 1.1rem;
+      min-height: 44px;
+      background: #edf2f7;
+      color: #4a5568;
+      border: none;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      touch-action: manipulation;
+    }
+    .refresh:hover { background: #cbd5e0; }
+    .refresh:disabled { opacity: 0.6; cursor: default; }
     .error {
       color: #e53e3e;
       background: #fff5f5;
@@ -127,6 +146,7 @@
     </div>
 
     <div class="info" id="info">Načítavam aktuálny kurz…</div>
+    <button type="button" class="refresh" id="refreshBtn">↻ Obnoviť kurz</button>
     <div class="source">
       Zdroj: <a href="https://www.frankfurter.app" target="_blank" rel="noopener">Frankfurter API</a> (ECB, denná aktualizácia)
     </div>
@@ -137,6 +157,7 @@
     const eurInput = document.getElementById('eur');
     const info = document.getElementById('info');
     const swapBtn = document.getElementById('swapBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
 
     let rate = null;
     let direction = 'czk-to-eur';
@@ -157,8 +178,10 @@
     async function loadRate() {
       if (loading) return;
       loading = true;
+      refreshBtn.disabled = true;
+      refreshBtn.textContent = 'Načítavam…';
       try {
-        const res = await fetch('https://api.frankfurter.app/latest?from=CZK&to=EUR');
+        const res = await fetch('https://api.frankfurter.app/latest?from=CZK&to=EUR', { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         if (!data || !data.rates || typeof data.rates.EUR !== 'number') {
@@ -171,11 +194,25 @@
           '<div class="date">Kurz zo dňa ' + formatDate(data.date) + '</div>';
         recalculate();
       } catch (err) {
-        info.classList.add('error');
-        info.textContent = 'Nepodarilo sa načítať kurz: ' + err.message +
+        const reason = err instanceof TypeError ? 'server je nedostupný' : err.message;
+        const msg = 'Nepodarilo sa načítať kurz: ' + reason +
           (navigator.onLine === false ? ' (ste offline, skúsim znova po pripojení)' : '');
+        const old = info.querySelector('.warn');
+        if (old) old.remove();
+        if (rate === null) {
+          info.classList.add('error');
+          info.textContent = msg;
+        } else {
+          // Posledný známy kurz necháme zobrazený a len pridáme upozornenie.
+          const warn = document.createElement('div');
+          warn.className = 'warn';
+          warn.textContent = msg;
+          info.appendChild(warn);
+        }
       } finally {
         loading = false;
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = '↻ Obnoviť kurz';
       }
     }
 
@@ -210,6 +247,8 @@
       direction = direction === 'czk-to-eur' ? 'eur-to-czk' : 'czk-to-eur';
       recalculate();
     });
+
+    refreshBtn.addEventListener('click', loadRate);
 
     loadRate();
     window.addEventListener('online', () => { if (rate === null) loadRate(); });
