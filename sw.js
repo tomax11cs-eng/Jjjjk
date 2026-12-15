@@ -1,4 +1,4 @@
-const CACHE = 'czk-eur-v2';
+const CACHE = 'czk-eur-v3';
 const ASSETS = [
   './',
   './index.html',
