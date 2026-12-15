@@ -167,7 +167,7 @@
         rate = data.rates.EUR;
         info.classList.remove('error');
         info.innerHTML =
-          '<div class="rate">1 CZK = ' + rate.toFixed(5) + ' EUR</div>' +
+          '<div class="rate">1 CZK = ' + rate.toFixed(5).replace('.', ',') + ' EUR</div>' +
           '<div class="date">Kurz zo dňa ' + formatDate(data.date) + '</div>';
         recalculate();
       } catch (err) {
