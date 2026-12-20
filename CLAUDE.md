@@ -29,3 +29,12 @@ Open `index.html` in a browser. There is no dev server, no `npm`, no tests. Any 
 
 - UI strings are in Slovak. Keep them in Slovak unless the user asks for another language.
 - Keep the app a single self-contained file unless complexity genuinely demands splitting it. Do not introduce a framework, bundler, or package.json without being asked.
+
+## Veterinary booking app (`veterina/`)
+
+A separate, unrelated app lives in `veterina/`: a booking system for a veterinary clinic (Slovak UI). `index.html` holds the whole app and talks to storage through an adapter with two implementations: `localStore()` (localStorage, used when `firebase-config.js` sets `FIREBASE_CONFIG = null`) and `firebaseStore()` (Firestore + Auth, loaded from the gstatic CDN by dynamic `import()`). Keep both adapters' method sets in sync.
+
+- Firestore layout: `config/settings`, `bookings/{code}` (PII), `days/{date}` (busy intervals only, readable by anyone), `staff/{uid}` (staff allowlist, created by hand in the console).
+- `firestore.rules` is the real security boundary. Every write that adds or removes a booking must also update `days/{date}` in the same transaction/batch and set `last` to the booking code; the rules cross-check the two with `getAfter`. `service` is a reserved word in rules, so use `d['service']`.
+- Test rules and the app against the emulator (`firebase.json`); `firebase-tools` 16 needs Java 25, v14 works with Java 21.
+

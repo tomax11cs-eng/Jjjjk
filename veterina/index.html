@@ -141,7 +141,15 @@
 
   <!-- ===================== OBJEDNANIE ===================== -->
   <section id="tab-book">
+    <div class="card hidden" id="unavailable">
+      <h2>⚠️ Objednávanie je dočasne nedostupné</h2>
+      <p>Nepodarilo sa pripojiť k rezervačnému systému. Skúste to prosím neskôr alebo nás kontaktujte telefonicky.</p>
+    </div>
     <div id="bookingFlow">
+      <div class="card hidden" id="manualBanner" style="background:#fef3c7">
+        📞 <b>Telefonická objednávka</b> – vypĺňate rezerváciu za klienta.
+        <button class="btn ghost small" id="manualCancel" type="button">Zrušiť režim</button>
+      </div>
       <div class="card">
         <h2><span class="step">1</span>Vyberte službu</h2>
         <div class="grid services" id="services"></div>
@@ -158,12 +166,12 @@
         <h2><span class="step">3</span>Údaje o majiteľovi a zvieratku</h2>
         <form id="bookForm" autocomplete="on">
           <div class="row">
-            <div class="field"><label for="fOwner">Meno a priezvisko *</label><input id="fOwner" required autocomplete="name"></div>
-            <div class="field"><label for="fPhone">Telefón *</label><input id="fPhone" type="tel" required autocomplete="tel" placeholder="+421 9xx xxx xxx"></div>
+            <div class="field"><label for="fOwner">Meno a priezvisko *</label><input id="fOwner" required maxlength="100" autocomplete="name"></div>
+            <div class="field"><label for="fPhone">Telefón *</label><input id="fPhone" type="tel" required maxlength="30" autocomplete="tel" placeholder="+421 9xx xxx xxx"></div>
           </div>
-          <div class="field"><label for="fEmail">E-mail</label><input id="fEmail" type="email" autocomplete="email"></div>
+          <div class="field"><label for="fEmail">E-mail</label><input id="fEmail" type="email" maxlength="100" autocomplete="email"></div>
           <div class="row">
-            <div class="field"><label for="fPet">Meno zvieratka *</label><input id="fPet" required></div>
+            <div class="field"><label for="fPet">Meno zvieratka *</label><input id="fPet" required maxlength="60"></div>
             <div class="field"><label for="fSpecies">Druh *</label>
               <select id="fSpecies" required>
                 <option value="">— vyberte —</option>
@@ -173,10 +181,10 @@
             </div>
           </div>
           <div class="row">
-            <div class="field"><label for="fBreed">Plemeno</label><input id="fBreed"></div>
-            <div class="field"><label for="fAge">Vek</label><input id="fAge" placeholder="napr. 3 roky"></div>
+            <div class="field"><label for="fBreed">Plemeno</label><input id="fBreed" maxlength="60"></div>
+            <div class="field"><label for="fAge">Vek</label><input id="fAge" maxlength="30" placeholder="napr. 3 roky"></div>
           </div>
-          <div class="field"><label for="fNote">Dôvod návštevy / poznámka</label><textarea id="fNote" rows="3" placeholder="Popíšte ťažkosti, lieky, alergie…"></textarea></div>
+          <div class="field"><label for="fNote">Dôvod návštevy / poznámka</label><textarea id="fNote" rows="3" maxlength="1000" placeholder="Popíšte ťažkosti, lieky, alergie…"></textarea></div>
           <div class="field">
             <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">
               <input type="checkbox" id="fGdpr" required style="width:auto;margin-top:3px">
@@ -228,13 +236,20 @@
     <div class="card" id="loginCard">
       <h2>Prihlásenie personálu</h2>
       <form id="loginForm">
-        <div class="field"><label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" required></div>
+        <div id="pinLogin">
+          <div class="field"><label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric"></div>
+        </div>
+        <div id="fbLogin" class="hidden">
+          <div class="field"><label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username"></div>
+          <div class="field"><label for="lPass">Heslo</label><input id="lPass" type="password" autocomplete="current-password"></div>
+        </div>
         <button class="btn" type="submit">Prihlásiť</button>
-        <p class="muted">Predvolený PIN je <b>1234</b> – zmeňte ho v Nastaveniach.</p>
+        <p class="muted" id="loginHint"></p>
       </form>
     </div>
 
     <div id="adminArea" class="hidden">
+      <p class="muted" id="modeInfo"></p>
       <div class="stats" id="stats"></div>
 
       <div class="card">
@@ -289,14 +304,14 @@
           </div>
           <div class="row">
             <div class="field"><label>Rezervovať najviac dní dopredu</label><input id="sAhead" type="number" min="1" max="120"></div>
-            <div class="field"><label>Nový PIN (nechajte prázdne = bez zmeny)</label><input id="sPin" type="password" inputmode="numeric"></div>
+            <div class="field" id="pinRow"><label>Nový PIN (nechajte prázdne = bez zmeny)</label><input id="sPin" type="password" inputmode="numeric"></div>
           </div>
           <label>Ordinačné hodiny (dopoludnie od–do, popoludnie od–do; prázdne = zatvorené)</label>
           <div id="hoursEditor"></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
             <button class="btn" type="submit">Uložiť nastavenia</button>
             <button class="btn ghost" type="button" id="exportJson">Záloha (JSON)</button>
-            <label class="btn ghost" style="margin:0">Obnoviť zo zálohy<input type="file" id="importJson" accept="application/json" class="hidden"></label>
+            <label class="btn ghost" style="margin:0" id="importWrap">Obnoviť zo zálohy<input type="file" id="importJson" accept="application/json" class="hidden"></label>
             <button class="btn ghost" type="button" id="logoutBtn">Odhlásiť</button>
           </div>
         </form>
@@ -307,11 +322,13 @@
 
 <div class="toast" id="toast"></div>
 
+<!-- Prihlasovacie údaje k Firebase. Kým sú prázdne, aplikácia beží v lokálnom (demo) režime. -->
+<script src="firebase-config.js"></script>
 <script>
 /* ============================================================
-   Dáta – uložené v localStorage prehliadača (demo bez servera)
+   Konštanty a predvolené nastavenia
    ============================================================ */
-const LS_KEY = 'vet-booking-v1';
+const FB_VERSION = '13.5.1';
 const DOW = ['Ne', 'Po', 'Ut', 'St', 'Št', 'Pi', 'So'];
 const DOW_LONG = ['Nedeľa', 'Pondelok', 'Utorok', 'Streda', 'Štvrtok', 'Piatok', 'Sobota'];
 const MON = ['jan', 'feb', 'mar', 'apr', 'máj', 'jún', 'júl', 'aug', 'sep', 'okt', 'nov', 'dec'];
@@ -320,52 +337,37 @@ const STATUS = {
   noshow: ['Neprišiel', 'b-noshow'], cancel: ['Zrušené', 'b-cancel']
 };
 
-const DEFAULT_SERVICES = [
-  { id: 'exam',    ico: '🩺', name: 'Klinické vyšetrenie', min: 30 },
-  { id: 'vacc',    ico: '💉', name: 'Očkovanie',           min: 15 },
-  { id: 'chip',    ico: '🔖', name: 'Čipovanie + pas',     min: 15 },
-  { id: 'control', ico: '🔁', name: 'Kontrola',            min: 15 },
-  { id: 'dental',  ico: '🦷', name: 'Stomatológia',        min: 60 },
-  { id: 'surgery', ico: '✂️', name: 'Kastrácia / zákrok',  min: 60 },
-  { id: 'xray',    ico: '🩻', name: 'RTG / USG',           min: 30 },
-  { id: 'groom',   ico: '✂️', name: 'Strihanie pazúrov',   min: 15 }
-];
-
-function defaultData() {
+function defaultSettings() {
   return {
-    settings: {
-      name: 'Veterinárna ambulancia',
-      addr: 'Online objednávanie pacientov',
-      phone: '+421 900 000 000',
-      slot: 15,
-      ahead: 30,
-      pin: '1234',
-      // index = deň v týždni (0 = nedeľa); [od, do, od2, do2]
-      hours: [
-        ['', '', '', ''],
-        ['08:00', '12:00', '13:00', '18:00'],
-        ['08:00', '12:00', '13:00', '18:00'],
-        ['08:00', '12:00', '13:00', '18:00'],
-        ['08:00', '12:00', '13:00', '18:00'],
-        ['08:00', '12:00', '13:00', '16:00'],
-        ['09:00', '12:00', '', '']
-      ]
-    },
-    services: DEFAULT_SERVICES,
-    bookings: [],
+    name: 'Veterinárna ambulancia',
+    addr: 'Online objednávanie pacientov',
+    phone: '+421 900 000 000',
+    slot: 15,
+    ahead: 30,
+    pin: '1234',                       // používa sa iba v lokálnom režime
+    // index = deň v týždni (0 = nedeľa); [od, do, od2, do2]
+    hours: [
+      ['', '', '', ''],
+      ['08:00', '12:00', '13:00', '18:00'],
+      ['08:00', '12:00', '13:00', '18:00'],
+      ['08:00', '12:00', '13:00', '18:00'],
+      ['08:00', '12:00', '13:00', '18:00'],
+      ['08:00', '12:00', '13:00', '16:00'],
+      ['09:00', '12:00', '', '']
+    ],
+    services: [
+      { id: 'exam',    ico: '🩺', name: 'Klinické vyšetrenie', min: 30 },
+      { id: 'vacc',    ico: '💉', name: 'Očkovanie',           min: 15 },
+      { id: 'chip',    ico: '🔖', name: 'Čipovanie + pas',     min: 15 },
+      { id: 'control', ico: '🔁', name: 'Kontrola',            min: 15 },
+      { id: 'dental',  ico: '🦷', name: 'Stomatológia',        min: 60 },
+      { id: 'surgery', ico: '✂️', name: 'Kastrácia / zákrok',  min: 60 },
+      { id: 'xray',    ico: '🩻', name: 'RTG / USG',           min: 30 },
+      { id: 'groom',   ico: '💅', name: 'Strihanie pazúrov',   min: 15 }
+    ],
     blockedDays: []
   };
 }
-
-let db = load();
-function load() {
-  try {
-    const d = JSON.parse(localStorage.getItem(LS_KEY));
-    if (d && d.settings) return Object.assign(defaultData(), d);
-  } catch (e) {}
-  return defaultData();
-}
-function save() { localStorage.setItem(LS_KEY, JSON.stringify(db)); }
 
 /* ============================================================
    Pomocné funkcie
@@ -379,53 +381,238 @@ const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + 
 const toTime = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 const normPhone = (p) => String(p).replace(/[^\d+]/g, '').replace(/^00/, '+');
 const fmtDate = (s) => { const d = parseYmd(s); return `${DOW_LONG[d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`; };
-const service = (id) => db.services.find(s => s.id === id) || { name: id, ico: '•', min: db.settings.slot };
+const overlaps = (list, s, e) => list.some(x => s < x.e && e > x.s);
+const service = (id) => settings.services.find(s => s.id === id) || { name: id, ico: '•', min: settings.slot };
 
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600);
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3200);
+}
+function errText(e) {
+  const m = { TAKEN: 'Termín už medzitým niekto obsadil, vyberte prosím iný.', 'permission-denied': 'Nemáte oprávnenie na túto akciu.',
+    unavailable: 'Chýba pripojenie k internetu.', 'auth/invalid-credential': 'Nesprávny e-mail alebo heslo.',
+    'auth/too-many-requests': 'Príliš veľa pokusov, skúste neskôr.' };
+  return m[e && (e.code || e.message)] || ('Chyba: ' + ((e && (e.code || e.message)) || e));
 }
 
 function genCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let c;
-  do { c = Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join(''); }
-  while (db.bookings.some(b => b.code === c));
-  return c;
+  const r = crypto.getRandomValues(new Uint32Array(8));
+  return Array.from(r, n => chars[n % chars.length]).join('');
 }
 
-/** Otváracie intervaly pre daný dátum v minútach. */
-function openIntervals(dateStr) {
-  if (db.blockedDays.includes(dateStr)) return [];
-  const h = db.settings.hours[parseYmd(dateStr).getDay()] || [];
-  const out = [];
-  if (h[0] && h[1]) out.push([toMin(h[0]), toMin(h[1])]);
-  if (h[2] && h[3]) out.push([toMin(h[2]), toMin(h[3])]);
-  return out.filter(([a, b]) => b > a);
+/** Zjednotí tvar nastavení (Firestore nepodporuje vnorené polia, preto hodiny ukladá ako mapu). */
+function normSettings(raw) {
+  const d = defaultSettings(), s = Object.assign({}, d, raw || {});
+  s.hours = Array.from({ length: 7 }, (_, i) => (raw && raw.hours && raw.hours[i]) ? Array.from(raw.hours[i]) : d.hours[i]);
+  if (!Array.isArray(s.services) || !s.services.length) s.services = d.services;
+  if (!Array.isArray(s.blockedDays)) s.blockedDays = [];
+  s.slot = Number(s.slot) || 15; s.ahead = Number(s.ahead) || 30;
+  return s;
+}
+const normBooking = (b) => Object.assign({ start: b.time ? toMin(b.time) : 0, code: b.id }, b);
+
+/* ============================================================
+   ÚLOŽISKO 1: lokálne (localStorage) – demo na jednom zariadení
+   ============================================================ */
+function localStore() {
+  const KEY = 'vet-booking-v1';
+  const read = () => {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY));
+      if (d && d.settings) {
+        // migrácia zo staršej verzie, kde boli služby a blokované dni mimo nastavení
+        const raw = Object.assign({}, d.settings, d.services ? { services: d.services } : {}, d.blockedDays ? { blockedDays: d.blockedDays } : {});
+        return { settings: normSettings(raw), bookings: (d.bookings || []).map(normBooking) };
+      }
+    } catch (e) {}
+    return { settings: defaultSettings(), bookings: [] };
+  };
+  let db = read();
+  const write = () => localStorage.setItem(KEY, JSON.stringify(db));
+  const busyOf = (date, ignore) => db.bookings
+    .filter(b => b.date === date && b.status !== 'cancel' && b.code !== ignore)
+    .map(b => ({ id: b.code, s: b.start, e: b.start + b.duration }));
+  let staff = sessionStorage.getItem('vet-admin') === '1';
+  const L = { settings: null, bookings: null, auth: null, days: new Set() };
+  const emit = () => {
+    L.settings && L.settings(db.settings);
+    staff && L.bookings && L.bookings(db.bookings.slice());
+    L.days.forEach(f => f());
+  };
+  // zmeny z inej karty prehliadača
+  window.addEventListener('storage', e => { if (e.key === KEY) { db = read(); emit(); } });
+
+  return {
+    mode: 'local',
+    async init(onSettings) { L.settings = onSettings; onSettings(db.settings); },
+    watchDay(date, cb) { const f = () => cb(busyOf(date)); L.days.add(f); f(); return () => L.days.delete(f); },
+    async createBooking(b) {
+      db = read();
+      if (db.bookings.some(x => x.code === b.code)) throw new Error('RETRY');
+      if (overlaps(busyOf(b.date), b.start, b.start + b.duration)) throw new Error('TAKEN');
+      db.bookings.push(b); write(); emit();
+    },
+    async getBooking(code) { db = read(); return db.bookings.find(b => b.code === code) || null; },
+    async cancelByClient(code) {
+      db = read(); const b = db.bookings.find(x => x.code === code);
+      if (b && b.status === 'new') { b.status = 'cancel'; b.cancelledBy = 'klient'; write(); emit(); }
+    },
+    onAuth(cb) { L.auth = cb; cb(staff); },
+    async login({ pin }) {
+      if (pin !== db.settings.pin) throw new Error('Nesprávny PIN');
+      staff = true; sessionStorage.setItem('vet-admin', '1'); L.auth(true);
+    },
+    async logout() { staff = false; sessionStorage.removeItem('vet-admin'); L.auth(false); },
+    watchBookings(cb) { L.bookings = cb; cb(db.bookings.slice()); return () => { L.bookings = null; }; },
+    async setStatus(b, status) {
+      db = read(); const x = db.bookings.find(y => y.code === b.code); if (!x) return;
+      if (status === 'new' && x.status === 'cancel' && overlaps(busyOf(x.date, x.code), x.start, x.start + x.duration)) throw new Error('TAKEN');
+      x.status = status; if (status === 'cancel') x.cancelledBy = 'ambulancia';
+      write(); emit();
+    },
+    async deleteBooking(b) { db = read(); db.bookings = db.bookings.filter(x => x.code !== b.code); write(); emit(); },
+    async saveSettings(s) { db = read(); db.settings = s; write(); emit(); },
+    async importData(d) {
+      db = { settings: normSettings(Object.assign({}, d.settings, d.services ? { services: d.services } : {}, d.blockedDays ? { blockedDays: d.blockedDays } : {})),
+             bookings: (d.bookings || []).map(normBooking) };
+      write(); emit();
+    }
+  };
 }
 
-/** Obsadené intervaly (aktívne rezervácie) v daný deň. */
-function busy(dateStr, ignoreId) {
-  return db.bookings
-    .filter(b => b.date === dateStr && b.status !== 'cancel' && b.id !== ignoreId)
-    .map(b => [toMin(b.time), toMin(b.time) + b.duration]);
+/* ============================================================
+   ÚLOŽISKO 2: Firebase (Firestore + Authentication) – spoločná databáza
+   Kolekcie:
+     config/settings   – nastavenia ambulancie (čítať môže každý)
+     bookings/{kód}    – rezervácie s osobnými údajmi (zoznam vidí len personál)
+     days/{dátum}      – obsadené časy bez osobných údajov (pre výber termínu)
+     staff/{uid}       – zoznam účtov personálu (zakladá sa ručne v konzole)
+   ============================================================ */
+async function firebaseStore(cfg) {
+  const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}/`;
+  const [A, F, U] = await Promise.all(['firebase-app.js', 'firebase-firestore.js', 'firebase-auth.js'].map(f => import(base + f)));
+  const app = A.initializeApp(cfg);
+  const fs = F.getFirestore(app);
+  const auth = U.getAuth(app);
+  if (window.FIREBASE_EMULATOR) {
+    F.connectFirestoreEmulator(fs, '127.0.0.1', 8080);
+    U.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  }
+  const { doc, getDoc, setDoc, updateDoc, onSnapshot, runTransaction, writeBatch, deleteField, collection } = F;
+  const dayRef = (d) => doc(fs, 'days', d);
+  const bRef = (c) => doc(fs, 'bookings', c);
+  const toBusy = (snap) => Object.entries((snap.exists() && snap.data().busy) || {}).map(([id, v]) => ({ id, s: v.s, e: v.e }));
+  const addBusy = (b) => ({ busy: { [b.code]: { s: b.start, e: b.start + b.duration } }, last: b.code });
+  const removeBusy = (b) => ({ busy: { [b.code]: deleteField() }, last: b.code });
+
+  return {
+    mode: 'firebase',
+    init(onSettings) {
+      return new Promise((resolve, reject) => {
+        let first = true;
+        onSnapshot(doc(fs, 'config', 'settings'),
+          s => { onSettings(normSettings(s.exists() ? s.data() : null)); if (first) { first = false; resolve(); } },
+          e => { console.error(e); if (first) { first = false; reject(e); } });
+      });
+    },
+    watchDay(date, cb) { return onSnapshot(dayRef(date), s => cb(toBusy(s)), e => { console.error(e); toast(errText(e)); }); },
+    async createBooking(b) {
+      await runTransaction(fs, async tx => {
+        const ds = await tx.get(dayRef(b.date));
+        const ex = await tx.get(bRef(b.code));
+        if (ex.exists()) throw new Error('RETRY');
+        if (overlaps(toBusy(ds), b.start, b.start + b.duration)) throw new Error('TAKEN');
+        tx.set(bRef(b.code), b);
+        tx.set(dayRef(b.date), addBusy(b), { merge: true });
+      });
+    },
+    async getBooking(code) { const s = await getDoc(bRef(code)); return s.exists() ? normBooking(s.data()) : null; },
+    async cancelByClient(code) {
+      const b = await this.getBooking(code); if (!b) return;
+      const w = writeBatch(fs);
+      w.update(bRef(code), { status: 'cancel', cancelledBy: 'klient' });
+      w.set(dayRef(b.date), removeBusy(b), { merge: true });
+      await w.commit();
+    },
+    onAuth(cb) {
+      U.onAuthStateChanged(auth, async u => {
+        if (!u) return cb(false);
+        try {
+          if ((await getDoc(doc(fs, 'staff', u.uid))).exists()) return cb(true);
+          toast('Tento účet nemá prístup personálu (chýba v kolekcii staff).');
+        } catch (e) { toast(errText(e)); }
+        await U.signOut(auth); cb(false);
+      });
+    },
+    async login({ email, password }) { await U.signInWithEmailAndPassword(auth, email, password); },
+    async logout() { await U.signOut(auth); },
+    watchBookings(cb) {
+      return onSnapshot(collection(fs, 'bookings'), q => cb(q.docs.map(d => normBooking(d.data()))), e => toast(errText(e)));
+    },
+    async setStatus(b, status) {
+      if (status === 'cancel') {
+        const w = writeBatch(fs);
+        w.update(bRef(b.code), { status, cancelledBy: 'ambulancia' });
+        w.set(dayRef(b.date), removeBusy(b), { merge: true });
+        return w.commit();
+      }
+      if (b.status === 'cancel') {         // obnovenie zrušenej rezervácie – termín musí byť stále voľný
+        return runTransaction(fs, async tx => {
+          const ds = await tx.get(dayRef(b.date));
+          if (overlaps(toBusy(ds).filter(x => x.id !== b.code), b.start, b.start + b.duration)) throw new Error('TAKEN');
+          tx.update(bRef(b.code), { status });
+          tx.set(dayRef(b.date), addBusy(b), { merge: true });
+        });
+      }
+      return updateDoc(bRef(b.code), { status });
+    },
+    async deleteBooking(b) {
+      const w = writeBatch(fs);
+      w.delete(bRef(b.code));
+      w.set(dayRef(b.date), removeBusy(b), { merge: true });
+      await w.commit();
+    },
+    async saveSettings(s) {
+      const { pin, ...rest } = s;
+      rest.hours = Object.fromEntries(s.hours.map((h, i) => [String(i), h]));
+      await setDoc(doc(fs, 'config', 'settings'), rest);
+    }
+  };
 }
 
-/** Zoznam časov začiatku + či sú voľné pre danú dĺžku. */
+/* ============================================================
+   Stav aplikácie
+   ============================================================ */
+let store = null;
+let settings = defaultSettings();
+let bookings = [];          // všetky rezervácie – len pre personál
+const dayBusy = {};         // dátum -> obsadené intervaly
+let isStaff = false;
+let unsubBookings = null, unsubDay = null;
+
+/** Voľné/obsadené začiatky pre daný deň a dĺžku. */
 function slotsFor(dateStr, duration) {
-  const step = Number(db.settings.slot);
-  const taken = busy(dateStr);
+  const step = Number(settings.slot);
+  const taken = dayBusy[dateStr] || [];
   const now = new Date();
   const isToday = dateStr === ymd(now);
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const res = [];
   for (const [a, b] of openIntervals(dateStr)) {
     for (let t = a; t + duration <= b; t += step) {
-      const free = !taken.some(([x, y]) => t < y && t + duration > x) && !(isToday && t <= nowMin + 30);
-      res.push({ time: toTime(t), free });
+      res.push({ time: toTime(t), free: !overlaps(taken, t, t + duration) && !(isToday && t <= nowMin + 30) });
     }
   }
   return res;
+}
+function openIntervals(dateStr) {
+  if (settings.blockedDays.includes(dateStr)) return [];
+  const h = settings.hours[parseYmd(dateStr).getDay()] || [];
+  const out = [];
+  if (h[0] && h[1]) out.push([toMin(h[0]), toMin(h[1])]);
+  if (h[2] && h[3]) out.push([toMin(h[2]), toMin(h[3])]);
+  return out.filter(([a, b]) => b > a);
 }
 
 /* ============================================================
@@ -434,15 +621,14 @@ function slotsFor(dateStr, duration) {
 document.querySelectorAll('nav button').forEach(btn => btn.addEventListener('click', () => {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b === btn));
   ['book', 'mine', 'admin'].forEach(t => $('#tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab));
-  if (btn.dataset.tab === 'admin' && isAdmin()) renderAdmin();
   if (btn.dataset.tab === 'book') renderDays();
 }));
 
 function renderHeader() {
-  $('#clinicName').textContent = db.settings.name;
-  $('#clinicAddr').textContent = db.settings.addr;
-  $('#emergencyPhone').textContent = db.settings.phone;
-  document.title = db.settings.name + ' – rezervácie';
+  $('#clinicName').textContent = settings.name;
+  $('#clinicAddr').textContent = settings.addr;
+  $('#emergencyPhone').textContent = settings.phone;
+  document.title = settings.name + ' – rezervácie';
 }
 
 /* ============================================================
@@ -452,10 +638,10 @@ const sel = { service: null, date: null, time: null };
 let manualMode = false;
 
 function renderServices() {
-  $('#services').innerHTML = db.services.map(s => `
-    <button type="button" class="service ${sel.service === s.id ? 'selected' : ''}" data-id="${s.id}">
-      <div class="ico">${s.ico}</div><div class="name">${esc(s.name)}</div>
-      <div class="meta">cca ${s.min} min</div>
+  $('#services').innerHTML = settings.services.map(s => `
+    <button type="button" class="service ${sel.service === s.id ? 'selected' : ''}" data-id="${esc(s.id)}">
+      <div class="ico">${esc(s.ico)}</div><div class="name">${esc(s.name)}</div>
+      <div class="meta">cca ${Number(s.min)} min</div>
     </button>`).join('');
   $('#services').querySelectorAll('.service').forEach(el => el.addEventListener('click', () => {
     sel.service = el.dataset.id; sel.time = null;
@@ -465,8 +651,9 @@ function renderServices() {
 
 function renderDays() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (sel.date && !openIntervals(sel.date).length) selectDate(null);
   let html = '';
-  for (let i = 0; i < db.settings.ahead; i++) {
+  for (let i = 0; i < settings.ahead; i++) {
     const d = new Date(today); d.setDate(today.getDate() + i);
     const s = ymd(d);
     const open = openIntervals(s).length > 0;
@@ -476,14 +663,34 @@ function renderDays() {
   }
   $('#days').innerHTML = html;
   $('#days').querySelectorAll('.day').forEach(el => el.addEventListener('click', () => {
-    sel.date = el.dataset.date; sel.time = null;
-    renderDays(); renderSlots(); updateSummary();
+    selectDate(el.dataset.date); renderDays(); updateSummary();
   }));
+}
+
+/** Zvolí deň a začne sledovať jeho obsadenosť v reálnom čase. */
+function selectDate(date) {
+  if (date === sel.date && unsubDay) return;
+  sel.date = date; sel.time = null;
+  if (unsubDay) { unsubDay(); unsubDay = null; }
+  if (date && store) {
+    unsubDay = store.watchDay(date, busy => {
+      dayBusy[date] = busy;
+      if (sel.date === date) {
+        // ak niekto práve zabral vybraný čas, výber zrušíme
+        if (sel.time && !slotsFor(date, service(sel.service).min).find(x => x.time === sel.time && x.free)) {
+          sel.time = null; toast('Vybraný čas práve obsadil niekto iný.'); updateSummary();
+        }
+        renderSlots();
+      }
+    });
+  }
+  renderSlots();
 }
 
 function renderSlots() {
   const box = $('#slots'), hint = $('#slotHint');
-  if (!sel.service || !sel.date) { box.innerHTML = ''; hint.textContent = 'Najprv vyberte službu a deň.'; hint.classList.remove('hidden'); return; }
+  if (!sel.service || !sel.date) { box.innerHTML = ''; hint.textContent = 'Najprv vyberte službu a deň.'; return; }
+  if (!dayBusy[sel.date]) { box.innerHTML = ''; hint.textContent = 'Načítavam voľné termíny…'; return; }
   const list = slotsFor(sel.date, service(sel.service).min);
   const freeCount = list.filter(s => s.free).length;
   box.innerHTML = list.map(s => `<button type="button" class="slot ${sel.time === s.time ? 'selected' : ''}" data-t="${s.time}" ${s.free ? '' : 'disabled'}>${s.time}</button>`).join('');
@@ -499,30 +706,41 @@ function updateSummary() {
   const box = $('#summary');
   if (!ok) { box.classList.add('hidden'); return; }
   const s = service(sel.service);
-  box.innerHTML = `${s.ico} <b>${esc(s.name)}</b><br>📅 ${fmtDate(sel.date)} o <b>${sel.time}</b> (cca ${s.min} min)`;
+  box.innerHTML = `${esc(s.ico)} <b>${esc(s.name)}</b><br>📅 ${fmtDate(sel.date)} o <b>${sel.time}</b> (cca ${Number(s.min)} min)`;
   box.classList.remove('hidden');
 }
 
-let lastBooking = null;
-$('#bookForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  if (!sel.service || !sel.date || !sel.time) return;
-  const s = service(sel.service);
-  // kontrola, či termín medzitým niekto neobsadil
-  const still = slotsFor(sel.date, s.min).find(x => x.time === sel.time);
-  if (!still || !still.free) { toast('Termín už nie je voľný, vyberte iný.'); sel.time = null; renderSlots(); updateSummary(); return; }
+function setManualMode(on) {
+  manualMode = on;
+  $('#manualBanner').classList.toggle('hidden', !on);
+}
+$('#manualCancel').addEventListener('click', () => setManualMode(false));
 
+let lastBooking = null;
+$('#bookForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!sel.service || !sel.date || !sel.time || !store) return;
+  const s = service(sel.service);
+  const btn = $('#submitBtn'); btn.disabled = true; btn.textContent = 'Odosielam…';
   const b = {
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    code: genCode(), service: s.id, duration: s.min, date: sel.date, time: sel.time,
+    code: genCode(), service: s.id, serviceName: s.name, duration: Number(s.min),
+    date: sel.date, time: sel.time, start: toMin(sel.time),
     owner: $('#fOwner').value.trim(), phone: $('#fPhone').value.trim(), email: $('#fEmail').value.trim(),
     pet: $('#fPet').value.trim(), species: $('#fSpecies').value, breed: $('#fBreed').value.trim(),
     age: $('#fAge').value.trim(), note: $('#fNote').value.trim(),
-    status: 'new', source: (manualMode && isAdmin()) ? 'phone' : 'online', created: new Date().toISOString()
+    status: 'new', source: (manualMode && isStaff) ? 'phone' : 'online', created: new Date().toISOString()
   };
-  db.bookings.push(b); save();
-  lastBooking = b; manualMode = false;
-
+  try {
+    try { await store.createBooking(b); }
+    catch (err) { if (err.message !== 'RETRY') throw err; b.code = genCode(); await store.createBooking(b); }
+  } catch (err) {
+    console.error(err); toast(errText(err));
+    if (err.message === 'TAKEN') { sel.time = null; renderSlots(); }
+    btn.textContent = 'Potvrdiť rezerváciu'; updateSummary();
+    return;
+  }
+  btn.textContent = 'Potvrdiť rezerváciu';
+  lastBooking = b; setManualMode(false);
   $('#doneText').innerHTML = `${esc(b.pet)} (${esc(b.species)}) – <b>${esc(s.name)}</b><br>${fmtDate(b.date)} o <b>${b.time}</b>`;
   $('#doneCode').textContent = b.code;
   $('#bookingFlow').classList.add('hidden');
@@ -532,25 +750,23 @@ $('#bookForm').addEventListener('submit', (e) => {
 
 $('#newBookingBtn').addEventListener('click', () => {
   $('#bookForm').reset();
-  sel.service = sel.date = sel.time = null;
+  sel.service = null; selectDate(null);
   $('#bookingDone').classList.add('hidden');
   $('#bookingFlow').classList.remove('hidden');
-  renderServices(); renderDays(); renderSlots(); updateSummary();
+  renderServices(); renderDays(); updateSummary();
 });
 
 $('#icsBtn').addEventListener('click', () => { if (lastBooking) downloadIcs(lastBooking); });
 
 function downloadIcs(b) {
-  const s = service(b.service);
-  const start = parseYmd(b.date); const m = toMin(b.time);
-  start.setHours(Math.floor(m / 60), m % 60);
+  const start = parseYmd(b.date); start.setHours(Math.floor(b.start / 60), b.start % 60);
   const end = new Date(start.getTime() + b.duration * 60000);
   const f = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
   const ics = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//vet-booking//SK', 'BEGIN:VEVENT',
-    `UID:${b.id}@vet-booking`, `DTSTART:${f(start)}`, `DTEND:${f(end)}`,
-    `SUMMARY:${db.settings.name}: ${s.name} – ${b.pet}`,
-    `DESCRIPTION:Kód rezervácie: ${b.code}`, `LOCATION:${db.settings.addr}`,
+    `UID:${b.code}@vet-booking`, `DTSTART:${f(start)}`, `DTEND:${f(end)}`,
+    `SUMMARY:${settings.name}: ${b.serviceName || service(b.service).name} – ${b.pet}`,
+    `DESCRIPTION:Kód rezervácie: ${b.code}`, `LOCATION:${settings.addr}`,
     'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:Návšteva veterinára', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR'
   ].join('\r\n');
@@ -567,27 +783,32 @@ function download(name, content, type) {
 /* ============================================================
    Moja rezervácia
    ============================================================ */
-$('#findForm').addEventListener('submit', (e) => {
+$('#findForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const out = $('#findResult');
   const code = $('#qCode').value.trim().toUpperCase();
   const phone = normPhone($('#qPhone').value);
-  const b = db.bookings.find(x => x.code === code && normPhone(x.phone) === phone);
-  const out = $('#findResult');
-  if (!b) { out.innerHTML = '<p style="color:var(--danger)">Rezervácia sa nenašla. Skontrolujte kód a telefónne číslo.</p>'; return; }
+  let b = null;
+  try { if (store && /^[A-Z0-9]{4,12}$/.test(code)) b = await store.getBooking(code); }
+  catch (err) { out.innerHTML = `<p style="color:var(--danger)">${esc(errText(err))}</p>`; return; }
+  if (!b || normPhone(b.phone) !== phone) {
+    out.innerHTML = '<p style="color:var(--danger)">Rezervácia sa nenašla. Skontrolujte kód a telefónne číslo.</p>'; return;
+  }
   const s = service(b.service);
-  const future = parseYmd(b.date) >= new Date(new Date().setHours(0, 0, 0, 0));
+  const future = b.date >= ymd(new Date());
   out.innerHTML = `
     <div class="summary">
       <span class="badge ${STATUS[b.status][1]}">${STATUS[b.status][0]}</span><br>
-      ${s.ico} <b>${esc(s.name)}</b> – ${esc(b.pet)} (${esc(b.species)})<br>
+      ${esc(s.ico)} <b>${esc(b.serviceName || s.name)}</b> – ${esc(b.pet)} (${esc(b.species)})<br>
       📅 ${fmtDate(b.date)} o <b>${b.time}</b>
     </div>
     ${b.status === 'new' && future ? '<button class="btn danger" id="cancelMine">Zrušiť rezerváciu</button> <button class="btn ghost" id="icsMine">📆 Do kalendára</button>' : ''}`;
   const c = $('#cancelMine');
-  if (c) c.addEventListener('click', () => {
+  if (c) c.addEventListener('click', async () => {
     if (!confirm('Naozaj chcete rezerváciu zrušiť?')) return;
-    b.status = 'cancel'; b.cancelledBy = 'klient'; save();
-    toast('Rezervácia bola zrušená.'); $('#findForm').dispatchEvent(new Event('submit'));
+    try { await store.cancelByClient(b.code); toast('Rezervácia bola zrušená.'); }
+    catch (err) { toast(errText(err)); }
+    $('#findForm').requestSubmit();
   });
   const i = $('#icsMine'); if (i) i.addEventListener('click', () => downloadIcs(b));
 });
@@ -595,7 +816,7 @@ $('#findForm').addEventListener('submit', (e) => {
 function renderHoursTable() {
   const order = [1, 2, 3, 4, 5, 6, 0];
   $('#hoursTable').innerHTML = order.map(d => {
-    const h = db.settings.hours[d];
+    const h = settings.hours[d];
     const parts = [];
     if (h[0] && h[1]) parts.push(`${h[0]} – ${h[1]}`);
     if (h[2] && h[3]) parts.push(`${h[2]} – ${h[3]}`);
@@ -606,15 +827,27 @@ function renderHoursTable() {
 /* ============================================================
    Ambulancia – administrácia
    ============================================================ */
-const isAdmin = () => sessionStorage.getItem('vet-admin') === '1';
-
-$('#loginForm').addEventListener('submit', (e) => {
+$('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  if ($('#pin').value === db.settings.pin) {
-    sessionStorage.setItem('vet-admin', '1'); $('#pin').value = ''; renderAdmin();
-  } else toast('Nesprávny PIN');
+  if (!store) return;
+  try {
+    if (store.mode === 'local') await store.login({ pin: $('#pin').value });
+    else await store.login({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
+    $('#pin').value = ''; $('#lPass').value = '';
+  } catch (err) { toast(errText(err)); }
 });
-$('#logoutBtn').addEventListener('click', () => { sessionStorage.removeItem('vet-admin'); renderAdmin(); });
+$('#logoutBtn').addEventListener('click', () => store.logout());
+
+function onAuthChange(ok) {
+  isStaff = ok;
+  $('#loginCard').classList.toggle('hidden', ok);
+  $('#adminArea').classList.toggle('hidden', !ok);
+  if (unsubBookings) { unsubBookings(); unsubBookings = null; }
+  bookings = [];
+  if (!ok) { setManualMode(false); return; }
+  unsubBookings = store.watchBookings(list => { bookings = list; renderAdmin(); });
+  renderSettings();
+}
 
 let agendaDate = ymd(new Date());
 $('#agendaDate').addEventListener('change', (e) => { agendaDate = e.target.value || ymd(new Date()); renderAgenda(); });
@@ -624,105 +857,101 @@ $('#todayBtn').addEventListener('click', () => { agendaDate = ymd(new Date()); r
 function shiftDay(n) { const d = parseYmd(agendaDate); d.setDate(d.getDate() + n); agendaDate = ymd(d); renderAgenda(); }
 
 function renderAdmin() {
-  const ok = isAdmin();
-  $('#loginCard').classList.toggle('hidden', ok);
-  $('#adminArea').classList.toggle('hidden', !ok);
-  if (!ok) return;
-  renderStats(); renderAgenda(); renderAll(); renderSettings();
+  if (!isStaff) return;
+  renderStats(); renderAgenda(); renderAll();
 }
 
 function renderStats() {
   const today = ymd(new Date());
-  const active = db.bookings.filter(b => b.status !== 'cancel');
-  const todayN = active.filter(b => b.date === today).length;
-  const upcoming = active.filter(b => b.date >= today && b.status === 'new').length;
+  const active = bookings.filter(b => b.status !== 'cancel');
   const d7 = new Date(); d7.setDate(d7.getDate() + 7);
-  const week = active.filter(b => b.date >= today && b.date <= ymd(d7)).length;
-  const noshow = db.bookings.filter(b => b.status === 'noshow').length;
   $('#stats').innerHTML = [
-    [todayN, 'Dnes objednaných'], [week, 'Najbližších 7 dní'], [upcoming, 'Čaká na ošetrenie'], [noshow, 'Neprišli (celkovo)']
+    [active.filter(b => b.date === today).length, 'Dnes objednaných'],
+    [active.filter(b => b.date >= today && b.date <= ymd(d7)).length, 'Najbližších 7 dní'],
+    [active.filter(b => b.date >= today && b.status === 'new').length, 'Čaká na ošetrenie'],
+    [bookings.filter(b => b.status === 'noshow').length, 'Neprišli (celkovo)']
   ].map(([v, l]) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
 }
 
 function renderAgenda() {
   $('#agendaDate').value = agendaDate;
-  const blocked = db.blockedDays.includes(agendaDate);
-  const list = db.bookings.filter(b => b.date === agendaDate).sort((a, b) => a.time.localeCompare(b.time));
+  const blocked = settings.blockedDays.includes(agendaDate);
+  const list = bookings.filter(b => b.date === agendaDate).sort((a, b) => a.time.localeCompare(b.time));
   let html = `<p class="muted">${fmtDate(agendaDate)}${blocked ? ' – <b style="color:var(--danger)">deň je zablokovaný pre online objednávky</b>' : ''}</p>`;
   if (!list.length) html += '<p class="muted">Na tento deň nie sú žiadne objednávky.</p>';
   html += list.map(b => {
     const s = service(b.service);
+    const id = esc(b.code);
+    const actions = b.status === 'cancel'
+      ? `<button class="btn ghost small" data-act="new" data-id="${id}">Obnoviť</button>`
+      : `${b.status !== 'done' ? `<button class="btn small" data-act="done" data-id="${id}">✔ Vybavené</button>` : ''}
+         ${b.status !== 'noshow' ? `<button class="btn ghost small" data-act="noshow" data-id="${id}">Neprišiel</button>` : ''}
+         ${b.status !== 'new' ? `<button class="btn ghost small" data-act="new" data-id="${id}">Vrátiť na Objednané</button>` : ''}
+         <button class="btn ghost small" data-act="cancel" data-id="${id}">Zrušiť</button>`;
     return `<div class="agenda-item" style="${b.status === 'cancel' ? 'opacity:.5' : ''}">
-      <div class="agenda-time">${b.time}<div class="muted" style="font-weight:400">${b.duration}′</div></div>
+      <div class="agenda-time">${esc(b.time)}<div class="muted" style="font-weight:400">${Number(b.duration)}′</div></div>
       <div class="agenda-body">
         <span class="badge ${STATUS[b.status][1]}">${STATUS[b.status][0]}</span>
-        <b>${s.ico} ${esc(s.name)}</b> · <span class="muted">${b.code}${b.source === 'phone' ? ' · telefonicky' : ''}</span><br>
+        <b>${esc(s.ico)} ${esc(b.serviceName || s.name)}</b> · <span class="muted">${id}${b.source === 'phone' ? ' · telefonicky' : ''}${b.cancelledBy ? ' · zrušil(a) ' + esc(b.cancelledBy) : ''}</span><br>
         🐾 <b>${esc(b.pet)}</b> – ${esc(b.species)}${b.breed ? ', ' + esc(b.breed) : ''}${b.age ? ', ' + esc(b.age) : ''}<br>
         👤 ${esc(b.owner)} · <a href="tel:${esc(normPhone(b.phone))}">${esc(b.phone)}</a>${b.email ? ` · <a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : ''}
         ${b.note ? `<div class="muted">📝 ${esc(b.note)}</div>` : ''}
-        <div class="agenda-actions">
-          ${b.status !== 'done' ? `<button class="btn small" data-act="done" data-id="${b.id}">✔ Vybavené</button>` : ''}
-          ${b.status !== 'noshow' ? `<button class="btn ghost small" data-act="noshow" data-id="${b.id}">Neprišiel</button>` : ''}
-          ${b.status !== 'cancel' ? `<button class="btn ghost small" data-act="cancel" data-id="${b.id}">Zrušiť</button>` : `<button class="btn ghost small" data-act="new" data-id="${b.id}">Obnoviť</button>`}
-          <button class="btn ghost small" data-act="delete" data-id="${b.id}">🗑</button>
+        <div class="agenda-actions">${actions}
+          <button class="btn ghost small" data-act="delete" data-id="${id}">🗑</button>
         </div>
       </div></div>`;
   }).join('');
   $('#agenda').innerHTML = html;
-  bindActions($('#agenda'));
-}
-
-function bindActions(root) {
-  root.querySelectorAll('[data-act]').forEach(el => el.addEventListener('click', () => {
-    const b = db.bookings.find(x => x.id === el.dataset.id); if (!b) return;
+  $('#agenda').querySelectorAll('[data-act]').forEach(el => el.addEventListener('click', async () => {
+    const b = bookings.find(x => x.code === el.dataset.id); if (!b) return;
     const act = el.dataset.act;
-    if (act === 'delete') {
-      if (!confirm('Natrvalo vymazať túto rezerváciu?')) return;
-      db.bookings = db.bookings.filter(x => x.id !== b.id);
-    } else if (act === 'new') {
-      const clash = busy(b.date, b.id).some(([x, y]) => toMin(b.time) < y && toMin(b.time) + b.duration > x);
-      if (clash) { toast('Termín je už obsadený inou rezerváciou.'); return; }
-      b.status = 'new';
-    } else {
-      b.status = act; if (act === 'cancel') b.cancelledBy = 'ambulancia';
-    }
-    save(); renderAdmin();
+    try {
+      if (act === 'delete') {
+        if (!confirm('Natrvalo vymazať túto rezerváciu?')) return;
+        await store.deleteBooking(b);
+      } else await store.setStatus(b, act);
+    } catch (err) { toast(errText(err)); }
   }));
 }
 
-$('#blockDayBtn').addEventListener('click', () => {
-  const i = db.blockedDays.indexOf(agendaDate);
-  if (i >= 0) { db.blockedDays.splice(i, 1); toast('Deň bol odblokovaný.'); }
-  else { db.blockedDays.push(agendaDate); toast('Deň je zablokovaný (dovolenka, školenie…). Existujúce rezervácie zostali.'); }
-  save(); renderAgenda();
+$('#blockDayBtn').addEventListener('click', async () => {
+  const s = JSON.parse(JSON.stringify(settings));
+  const i = s.blockedDays.indexOf(agendaDate);
+  if (i >= 0) s.blockedDays.splice(i, 1); else s.blockedDays.push(agendaDate);
+  // staré blokované dni netreba držať
+  s.blockedDays = s.blockedDays.filter(d => d >= ymd(new Date())).sort();
+  try {
+    await store.saveSettings(s);
+    toast(i >= 0 ? 'Deň bol odblokovaný.' : 'Deň je zablokovaný (dovolenka, školenie…). Existujúce rezervácie zostali.');
+  } catch (err) { toast(errText(err)); }
 });
 
 $('#printBtn').addEventListener('click', () => {
-  const list = db.bookings.filter(b => b.date === agendaDate && b.status !== 'cancel').sort((a, b) => a.time.localeCompare(b.time));
+  const list = bookings.filter(b => b.date === agendaDate && b.status !== 'cancel').sort((a, b) => a.time.localeCompare(b.time));
   const w = window.open('', '_blank');
   w.document.write(`<html><head><meta charset="utf-8"><title>Program ${agendaDate}</title>
     <style>body{font-family:sans-serif;padding:20px}td,th{border:1px solid #ccc;padding:6px;text-align:left;font-size:13px}table{border-collapse:collapse;width:100%}</style></head><body>
-    <h2>${esc(db.settings.name)} – ${fmtDate(agendaDate)}</h2>
+    <h2>${esc(settings.name)} – ${fmtDate(agendaDate)}</h2>
     <table><tr><th>Čas</th><th>Služba</th><th>Zviera</th><th>Majiteľ</th><th>Telefón</th><th>Poznámka</th></tr>
-    ${list.map(b => `<tr><td>${b.time}</td><td>${esc(service(b.service).name)}</td><td>${esc(b.pet)} (${esc(b.species)})</td><td>${esc(b.owner)}</td><td>${esc(b.phone)}</td><td>${esc(b.note)}</td></tr>`).join('')}
+    ${list.map(b => `<tr><td>${esc(b.time)}</td><td>${esc(b.serviceName || service(b.service).name)}</td><td>${esc(b.pet)} (${esc(b.species)})</td><td>${esc(b.owner)}</td><td>${esc(b.phone)}</td><td>${esc(b.note)}</td></tr>`).join('')}
     </table></body></html>`);
   w.document.close(); w.print();
 });
 
 $('#addManualBtn').addEventListener('click', () => {
-  // prepne na formulár objednania s predvoleným dňom – personál vyplní za klienta
   document.querySelector('nav button[data-tab="book"]').click();
-  sel.date = openIntervals(agendaDate).length ? agendaDate : null;
-  sel.time = null; manualMode = true;
-  renderDays(); renderSlots(); updateSummary();
-  toast('Vyplňte objednávku za klienta – bude označená ako telefonická.');
+  setManualMode(true);
+  selectDate(openIntervals(agendaDate).length && agendaDate >= ymd(new Date()) ? agendaDate : null);
+  renderDays(); updateSummary();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 });
+
 ['#search', '#statusFilter', '#timeFilter'].forEach(s => $(s).addEventListener('input', renderAll));
 function filtered() {
   const q = $('#search').value.trim().toLowerCase();
   const st = $('#statusFilter').value, tf = $('#timeFilter').value;
   const today = ymd(new Date());
-  return db.bookings.filter(b => {
+  return bookings.filter(b => {
     if (st && b.status !== st) return false;
     if (tf === 'upcoming' && b.date < today) return false;
     if (tf === 'past' && b.date >= today) return false;
@@ -734,12 +963,12 @@ function renderAll() {
   const list = filtered();
   $('#allTable').innerHTML = `<tr><th>Termín</th><th>Služba</th><th>Zviera</th><th>Majiteľ</th><th>Stav</th><th></th></tr>` +
     (list.length ? list.map(b => `<tr>
-      <td><b>${parseYmd(b.date).getDate()}. ${parseYmd(b.date).getMonth() + 1}.</b> ${b.time}</td>
-      <td>${service(b.service).ico} ${esc(service(b.service).name)}</td>
+      <td><b>${parseYmd(b.date).getDate()}. ${parseYmd(b.date).getMonth() + 1}.</b> ${esc(b.time)}</td>
+      <td>${esc(service(b.service).ico)} ${esc(b.serviceName || service(b.service).name)}</td>
       <td>${esc(b.pet)}<div class="muted">${esc(b.species)}</div></td>
       <td>${esc(b.owner)}<div class="muted">${esc(b.phone)}</div></td>
       <td><span class="badge ${STATUS[b.status][1]}">${STATUS[b.status][0]}</span></td>
-      <td><button class="btn ghost small" data-goto="${b.date}">Detail</button></td></tr>`).join('')
+      <td><button class="btn ghost small" data-goto="${esc(b.date)}">Detail</button></td></tr>`).join('')
       : '<tr><td colspan="6" class="muted">Žiadne rezervácie.</td></tr>');
   $('#allTable').querySelectorAll('[data-goto]').forEach(el => el.addEventListener('click', () => {
     agendaDate = el.dataset.goto; renderAgenda(); $('#agenda').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -750,12 +979,12 @@ $('#csvBtn').addEventListener('click', () => {
   const cols = ['code', 'date', 'time', 'duration', 'service', 'pet', 'species', 'breed', 'age', 'owner', 'phone', 'email', 'note', 'status', 'source', 'created'];
   const head = ['Kód', 'Dátum', 'Čas', 'Minúty', 'Služba', 'Zviera', 'Druh', 'Plemeno', 'Vek', 'Majiteľ', 'Telefón', 'E-mail', 'Poznámka', 'Stav', 'Zdroj', 'Vytvorené'];
   const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const rows = filtered().map(b => cols.map(c => q(c === 'service' ? service(b.service).name : c === 'status' ? STATUS[b.status][0] : b[c])).join(';'));
+  const rows = filtered().map(b => cols.map(c => q(c === 'service' ? (b.serviceName || service(b.service).name) : c === 'status' ? STATUS[b.status][0] : b[c])).join(';'));
   download('rezervacie.csv', '\ufeff' + [head.map(q).join(';'), ...rows].join('\r\n'), 'text/csv');
 });
 
 function renderSettings() {
-  const s = db.settings;
+  const s = settings;
   $('#sName').value = s.name; $('#sAddr').value = s.addr; $('#sPhone').value = s.phone;
   $('#sSlot').value = String(s.slot); $('#sAhead').value = s.ahead; $('#sPin').value = '';
   const order = [1, 2, 3, 4, 5, 6, 0];
@@ -763,34 +992,65 @@ function renderSettings() {
     ${[0, 1, 2, 3].map(i => `<input type="time" data-d="${d}" data-i="${i}" value="${s.hours[d][i] || ''}">`).join('')}</div>`).join('');
 }
 
-$('#settingsForm').addEventListener('submit', (e) => {
+$('#settingsForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const s = db.settings;
+  const s = JSON.parse(JSON.stringify(settings));
   s.name = $('#sName').value.trim() || 'Veterinárna ambulancia';
   s.addr = $('#sAddr').value.trim(); s.phone = $('#sPhone').value.trim();
   s.slot = Number($('#sSlot').value); s.ahead = Math.min(120, Math.max(1, Number($('#sAhead').value) || 30));
   if ($('#sPin').value) s.pin = $('#sPin').value;
   document.querySelectorAll('#hoursEditor input').forEach(i => { s.hours[i.dataset.d][i.dataset.i] = i.value; });
-  save(); renderHeader(); renderHoursTable(); renderDays(); renderSlots(); renderSettings();
-  toast('Nastavenia uložené.');
+  try { await store.saveSettings(s); renderSettings(); toast('Nastavenia uložené.'); }
+  catch (err) { toast(errText(err)); }
 });
 
-$('#exportJson').addEventListener('click', () => download(`vet-zaloha-${ymd(new Date())}.json`, JSON.stringify(db, null, 2), 'application/json'));
+$('#exportJson').addEventListener('click', () => download(`vet-zaloha-${ymd(new Date())}.json`,
+  JSON.stringify({ settings: Object.assign({}, settings, { pin: undefined }), bookings }, null, 2), 'application/json'));
 $('#importJson').addEventListener('change', async (e) => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const d = JSON.parse(await f.text());
-    if (!d.settings || !Array.isArray(d.bookings)) throw new Error();
+    if (!d.settings || !Array.isArray(d.bookings)) throw new Error('Neplatný súbor zálohy.');
     if (!confirm('Prepísať všetky aktuálne dáta zálohou?')) return;
-    db = Object.assign(defaultData(), d); save(); renderHeader(); renderHoursTable(); renderAdmin(); toast('Záloha obnovená.');
-  } catch { toast('Neplatný súbor zálohy.'); }
+    await store.importData(d); toast('Záloha obnovená.');
+  } catch (err) { toast(errText(err)); }
   e.target.value = '';
 });
+
+/** Volá sa pri každej zmene nastavení (aj zo vzdialenej databázy). */
+function onSettings(s) {
+  settings = s;
+  renderHeader(); renderServices(); renderDays(); renderSlots(); updateSummary(); renderHoursTable(); renderAdmin();
+}
 
 /* ============================================================
    Štart
    ============================================================ */
-renderHeader(); renderServices(); renderDays(); renderSlots(); renderHoursTable(); renderAdmin();
+(async () => {
+  renderHeader(); renderServices(); renderDays(); renderSlots(); renderHoursTable();
+  const cfg = window.FIREBASE_CONFIG;
+  try {
+    store = (cfg && cfg.projectId) ? await firebaseStore(cfg) : localStore();
+    await store.init(onSettings);
+  } catch (err) {
+    console.error(err);
+    store = null;
+    $('#unavailable').classList.remove('hidden');
+    $('#bookingFlow').classList.add('hidden');
+    return;
+  }
+  const fb = store.mode === 'firebase';
+  $('#pinLogin').classList.toggle('hidden', fb);
+  $('#fbLogin').classList.toggle('hidden', !fb);
+  $('#pinRow').classList.toggle('hidden', fb);
+  $('#importWrap').classList.toggle('hidden', fb);
+  $('#loginHint').innerHTML = fb ? 'Prihláste sa účtom personálu z Firebase.' : 'Lokálny režim – predvolený PIN je <b>1234</b> (zmeňte ho v Nastaveniach).';
+  $('#modeInfo').innerHTML = fb
+    ? '☁️ Spoločná databáza Firebase – zmeny vidia všetci okamžite.'
+    : '💾 Lokálny režim – dáta sú uložené iba v tomto prehliadači. Pre spoločnú databázu vyplňte <code>firebase-config.js</code>.';
+  if (sel.date) selectDate(sel.date);
+  store.onAuth(onAuthChange);
+})();
 </script>
 </body>
 </html>
